@@ -1,9 +1,9 @@
 {
   "pluginId": "neodex.adblock",
   "repo": "NDesumeur/neodex-plugin-adblock",
-  "version": "1.1.0",
-  "sha256": "b22f37da6d39a6dbc07d8187ec35deb0827f4c220873bbd709db1d22adfdd925",
-  "approvedAt": "2026-11-24T15:56:21.100Z",
+  "version": "1.1.1",
+  "sha256": "308f3bb82278665c52b222599dbaaf1184c3848c961c5b91e7acaf7254191ecc",
+  "approvedAt": "2026-12-01T01:53:05.133Z",
   "neobase": ">=4.0.0",
-  "signature": "kiux0FAX/VZDljfEGTrncTG7pMfi6yG71V9dClbxxa/Bl0YtYavxcMc+BeVIm31kJ4QYn1V6Ta1eikc+8gjLCA=="
+  "signature": "dbBf4hY+quOaWGezy25jXXUivsb9V48iLuBA4+gGqFb6x4LzQ0UcSMcpm0TUb6lZ3ol0fkww6AVeGyKw+PZNAQ=="
 }

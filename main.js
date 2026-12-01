@@ -9,6 +9,9 @@ const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 const isYouTube = h => /(^|\.)youtube(-nocookie)?\.com$/.test(h);
 // les lecteurs vidéo des sites d'anime : les listes génériques les cassent, le bloqueur les laisse (eux et les pages qui les montrent)
 const PLAYER_HOSTS = /(^|\.)(uqload|sendvid)\.[a-z]+$/;
+// les vérifications anti-robot (Cloudflare, hCaptcha, reCAPTCHA) : jamais filtrées ni retouchées, sinon elles échouent (« Échec de la vérification »)
+const CAPTCHA = /^https:\/\/([\w-]+\.)*(challenges\.cloudflare\.com|hcaptcha\.com|recaptcha\.net)\/|^https:\/\/www\.google\.com\/recaptcha\/|^https:\/\/[^/]+\/cdn-cgi\/challenge-platform\//;
+console.assert(CAPTCHA.test('https://challenges.cloudflare.com/cdn-cgi/x') && CAPTCHA.test('https://exemple.fr/cdn-cgi/challenge-platform/h/b') && !CAPTCHA.test('https://exemple.fr/'));
 // le « site » d'une adresse : ses deux derniers morceaux (mail.google.com -> google.com), trois pour co.uk, com.au…
 // shortcut: liste des suffixes à deux morceaux réduite aux plus courants, prendre la Public Suffix List si un site se plaint
 const siteOf = h => { const p = String(h).split('.'); return p.slice(/^(co|com|org|net|gouv|ac|gov|edu)$/.test(p[p.length - 2]) && p.length > 2 ? -3 : -2).join('.'); };
@@ -47,7 +50,7 @@ module.exports = function (api) {
   try { if (Date.now() - listsAt() > 7 * 864e5) fs.unlinkSync(LISTS); } catch {}
   ElectronBlocker.fromPrebuiltFull(fetch, { path: LISTS, read: fs.promises.readFile, write: fs.promises.writeFile }).then(b => {
     if (!alive) return;
-    for (const k of ['onBeforeRequest', 'onHeadersReceived']) { const orig = b[k]; b[k] = (d, cb) => blockingOff(tabUrl(d)) || PLAYER_HOSTS.test(hostOf(d.url)) ? cb({}) : orig(d, cb); }
+    for (const k of ['onBeforeRequest', 'onHeadersReceived']) { const orig = b[k]; b[k] = (d, cb) => blockingOff(tabUrl(d)) || PLAYER_HOSTS.test(hostOf(d.url)) || CAPTCHA.test(d.url) ? cb({}) : orig(d, cb); }
     // « une pub est passée » : ce que chaque onglet a chargé d'un autre site sans être bloqué (les 400 derniers), et les domaines que tu as bloqués toi-même
     const orig = b.onBeforeRequest;
     b.onBeforeRequest = (d, cb) => {
@@ -57,7 +60,7 @@ module.exports = function (api) {
       orig(d, r => { if (!r?.cancel && !r?.redirectURL && d.webContentsId && h && siteOf(h) !== siteOf(hostOf(top))) { const l = adSeen.get(d.webContentsId) || []; l.push({ h, type: d.resourceType }); if (l.length > 400) l.shift(); adSeen.set(d.webContentsId, l); } cb(r); });
     };
     const inject = b.onInjectCosmeticFilters;
-    b.onInjectCosmeticFilters = (e, url, msg) => blockingOff(e.sender.getURL()) ? undefined : inject(e, url, msg);
+    b.onInjectCosmeticFilters = (e, url, msg) => blockingOff(e.sender.getURL()) || CAPTCHA.test(url || '') ? undefined : inject(e, url, msg);
     blocker = b; for (const ses of sessions) enable(ses);
     uboYoutube.ensureFresh(); tell();
   }).catch(e => console.error('bloqueur de pub indisponible :', e.message));
